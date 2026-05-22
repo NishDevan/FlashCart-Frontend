@@ -6,10 +6,8 @@ export default function Cart() {
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // Configure your Backend API URL here
-  const BASE_URL = 'http://localhost:4000/api'; 
+  const BASE_URL = 'http://localhost:4000'; 
 
-  // Helper to get login token
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token'); 
     return {
@@ -18,7 +16,6 @@ export default function Cart() {
     };
   };
 
-  // 1. Load cart items on page load
   const fetchCartData = async () => {
     const token = localStorage.getItem('token');
     if (!token) {
@@ -28,7 +25,7 @@ export default function Cart() {
 
     setLoading(true);
     try {
-      const response = await fetch(`${BASE_URL}/cart/redis`, {
+      const response = await fetch(`${BASE_URL}/carts/redis`, {
         method: 'GET',
         headers: getAuthHeaders()
       });
@@ -36,7 +33,8 @@ export default function Cart() {
       if (!response.ok) throw new Error("Failed to load cart");
 
       const data = await response.json();
-      setCartItems(data.items || data || []);
+      
+      setCartItems(data.payload || []);
     } catch (error) {
       console.error("Error loading cart:", error);
     } finally {
@@ -48,32 +46,30 @@ export default function Cart() {
     fetchCartData();
   }, []);
 
-  // 2. Update item quantity (Plus / Minus)
   const handleUpdateQuantity = async (productId, currentQty, delta) => {
     const newQuantity = currentQty + delta;
     if (newQuantity < 1) return; 
 
     try {
-      const response = await fetch(`${BASE_URL}/cart/redis/${productId}`, {
+      const response = await fetch(`${BASE_URL}/carts/redis/${productId}`, {
         method: 'PUT',
         headers: getAuthHeaders(),
         body: JSON.stringify({ quantity: newQuantity })
       });
 
       if (response.ok) {
-        fetchCartData(); // Refresh cart view
+        fetchCartData();
       }
     } catch (error) {
       alert("Could not update item quantity. Please try again.");
     }
   };
 
-  // 3. Remove an item from the cart
   const handleRemoveItem = async (productId) => {
     if (!window.confirm("Are you sure you want to remove this item from your cart?")) return;
 
     try {
-      const response = await fetch(`${BASE_URL}/cart/redis/${productId}`, {
+      const response = await fetch(`${BASE_URL}/carts/redis/${productId}`, {
         method: 'DELETE',
         headers: getAuthHeaders()
       });
@@ -86,18 +82,17 @@ export default function Cart() {
     }
   };
 
-  // 4. Process the Checkout
   const handleCheckout = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${BASE_URL}/cart/redis/checkout`, {
+      const response = await fetch(`${BASE_URL}/carts/redis/checkout`, {
         method: 'POST',
         headers: getAuthHeaders()
       });
 
       if (response.ok) {
         alert("🎉 CHECKOUT SUCCESSFUL! Your order has been placed successfully.");
-        setCartItems([]); // Clear the cart view
+        setCartItems([]); 
       } else {
         const errorData = await response.json();
         alert(errorData.message || "Checkout failed. Flash Sale items might be out of stock!");
@@ -109,13 +104,12 @@ export default function Cart() {
     }
   };
 
-  // Calculations for order summary
   const totalHarga = cartItems.reduce((acc, item) => acc + ((item.price || 0) * item.quantity), 0);
   const totalBarang = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
     <>
-      {/* Hero Banner (Matches the Home Page style) */}
+      {/* Hero Banner */}
       <section className="bg-gradient-to-r from-red-600 to-orange-500 py-16 text-center text-white">
         <div className="max-w-4xl mx-auto px-4">
           <h1 className="text-4xl md:text-5xl font-extrabold mb-4 drop-shadow-md tracking-tight">
@@ -131,13 +125,11 @@ export default function Cart() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         
         {loading && cartItems.length === 0 ? (
-          /* Loading State */
           <div className="text-center py-20">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mx-auto"></div>
             <p className="text-gray-500 mt-4 font-semibold">Loading your cart...</p>
           </div>
         ) : cartItems.length === 0 ? (
-          /* Empty State */
           <div className="text-center py-16 bg-white border border-gray-100 rounded-xl shadow-sm">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 mx-auto text-gray-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
@@ -149,7 +141,6 @@ export default function Cart() {
             </a>
           </div>
         ) : (
-          /* Cart Display Grid */
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             
             {/* Left Side: Product List */}
@@ -170,7 +161,7 @@ export default function Cart() {
                     </div>
                   </div>
 
-                  {/* Quantity Counter & Delete Action */}
+                  {/* Quantity Counter */}
                   <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-6 border-t sm:border-t-0 pt-3 sm:pt-0">
                     <div className="flex items-center border border-gray-200 rounded-lg bg-gray-50 p-1">
                       <button 
@@ -232,7 +223,6 @@ export default function Cart() {
                 </div>
               </div>
 
-              {/* Primary Action Checkout Button */}
               <button 
                 onClick={handleCheckout}
                 disabled={loading}

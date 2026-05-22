@@ -1,25 +1,20 @@
 "use client";
 
 import { useState } from 'react';
-import Link from 'next/link';
 
 export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
-  
-  // Form input states
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // Configure your Backend API URL here
   const BASE_URL = 'http://localhost:4000'; 
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
-    // Determine target endpoint based on active form state
     const endpoint = isLogin ? `${BASE_URL}/auth/login` : `${BASE_URL}/users/register`;
     const payload = isLogin ? { email, password } : { username, email, password };
 
@@ -33,16 +28,14 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (response.ok) {
-        // Save authorization token to browser memory storage
-        // Adjust data.token based on your backend response structure (e.g., data.data.token)
         localStorage.setItem('token', data.token || data.accessToken);
+        window.dispatchEvent(new Event('auth-change'));
+        window.location.href = '/';
         
-        // Notify other components (like Navbar) that auth state updated
         window.dispatchEvent(new Event('storage'));
 
         alert(isLogin ? "Welcome back! Login successful." : "Account created successfully! Welcome to FlashCart.");
         
-        // Direct redirect to the Main Homepage
         window.location.href = '/';
       } else {
         alert(data.message || "Authentication failed. Please check your details and try again.");
@@ -61,9 +54,9 @@ export default function LoginPage() {
         
         {/* Header Title */}
         <div className="text-center">
-          <Link href="/" className="text-3xl font-extrabold text-red-600 tracking-tight cursor-pointer">
-            ⚡FlashCart
-          </Link>
+          <div className="text-3xl font-extrabold text-red-600 tracking-tight">
+            Welcome!
+          </div>
           <h2 className="mt-6 text-2xl font-bold text-gray-900">
             {isLogin ? 'Sign in to your account' : 'Create a new account'}
           </h2>
@@ -73,8 +66,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => {
                 setIsLogin(!isLogin);
-                // Reset errors or names when flipping views
-                setName('');
+                setUsername('');
               }} 
               className="font-medium text-red-600 hover:text-red-500 hover:underline transition"
             >
@@ -87,10 +79,10 @@ export default function LoginPage() {
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
             
-            {/* Full Name Input (Registration Only) */}
+            {/* Username Input (Registration Only) */}
             {!isLogin && (
               <div>
-                <label htmlFor="username" className="block text-sm font-medium text-gray-700">Full Name</label>
+                <label htmlFor="username" className="block text-sm font-medium text-gray-700">Username</label>
                 <input
                   id="username"
                   type="text"
@@ -145,14 +137,6 @@ export default function LoginPage() {
                 Remember me
               </label>
             </div>
-
-            {isLogin && (
-              <div className="text-sm">
-                <a href="#" className="font-medium text-red-600 hover:text-red-500">
-                  Forgot your password?
-                </a>
-              </div>
-            )}
           </div>
 
           {/* Submit Button */}

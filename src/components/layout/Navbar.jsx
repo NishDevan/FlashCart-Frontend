@@ -5,29 +5,27 @@ import Link from 'next/link';
 
 export default function Navbar() {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [cartCount, setCartCount] = useState(0);
 
     const BASE_URL = 'http://localhost:4000';
 
-    // Check login state and fetch real-time cart quantity from Redis
     const checkUserStatus = async () => {
         const token = localStorage.getItem('token');
         setIsLoggedIn(!!token);
 
         if (token) {
             try {
-                const response = await fetch(`${BASE_URL}/cart/redis`, {
+                const response = await fetch(`${BASE_URL}/carts/redis`, {
                     method: 'GET',
                     headers: {
                         'Authorization': `Bearer ${token}`,
                         'Content-Type': 'application/json'
                     }
                 });
+                
                 if (response.ok) {
                     const data = await response.json();
-                    const items = data.items || data || [];
-                    // Calculate total quantity across all item variations
+                    const items = data.payload || [];
                     const totalItems = items.reduce((acc, item) => acc + (item.quantity || 0), 0);
                     setCartCount(totalItems);
                 }
@@ -42,18 +40,23 @@ export default function Navbar() {
     useEffect(() => {
         checkUserStatus();
 
-        // Listen for storage changes or custom events to keep navbar badge fresh
         window.addEventListener('storage', checkUserStatus);
-        return () => window.removeEventListener('storage', checkUserStatus);
+        window.addEventListener('auth-change', checkUserStatus);
+        
+        return () => {
+            window.removeEventListener('storage', checkUserStatus);
+            window.removeEventListener('auth-change', checkUserStatus);
+        };
     }, []);
 
     const handleLogout = () => {
         if (window.confirm("Are you sure you want to log out?")) {
             localStorage.removeItem('token');
             setIsLoggedIn(false);
-            setIsDropdownOpen(false);
             setCartCount(0);
-            window.location.href = '/login'; // Redirect to login page
+            
+            window.dispatchEvent(new Event('auth-change'));
+            window.location.href = '/login'; 
         }
     };
 
@@ -62,14 +65,14 @@ export default function Navbar() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center h-16">
                     
-                    {/* Logo Section */}
+                    {/* Logo */}
                     <div className="shrink-0 flex items-center cursor-pointer">
                         <Link href="/" className="text-2xl font-extrabold text-red-600 tracking-tight">
                             FlashCart
                         </Link>
                     </div>
 
-                    {/* Search Bar Section */}
+                    {/* Search Bar */}
                     <div className="hidden md:flex flex-1 max-w-lg mx-8">
                         <input
                             type="text"
@@ -81,36 +84,15 @@ export default function Navbar() {
                         </button>
                     </div>
 
-                    {/* Navigation Menu Controls */}
-                    <div className="flex items-center space-x-6">
-                        
-                        {/* Dynamic User Authentication UI State */}
+                    {/* Navigation Menu */}
+                    <div className="flex items-center space-x-6">                        
                         {isLoggedIn ? (
-                            <div className="relative">
-                                <button 
-                                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                    className="flex items-center space-x-2 text-gray-700 hover:text-red-600 font-medium focus:outline-none transition"
-                                >
-                                    {/* User Avatar Circle */}
-                                    <span className="hidden sm:inline">My Account</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 transform transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                </button>
-
-                                {/* Profile Dropdown Menu Options */}
-                                {isDropdownOpen && (
-                                    <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-100 rounded-xl shadow-xl py-1 z-50">
-                                        <hr className="my-1 border-gray-100" />
-                                        <button
-                                            onClick={handleLogout}
-                                            className="w-full text-left block px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-semibold transition"
-                                        >
-                                            Log Out
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
+                            <button 
+                                onClick={handleLogout}
+                                className="text-gray-600 hover:text-red-600 font-medium transition cursor-pointer bg-transparent border-none"
+                            >
+                                Log Out
+                            </button>
                         ) : (
                             <Link href="/login" className="text-gray-600 hover:text-red-600 font-medium transition">
                                 Login
